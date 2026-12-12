@@ -758,3 +758,20 @@ checks and raw logs support — no vibes, no worker self-reports.
 
 ## gpt-6-astra (codex) — 2026-09-27, triage hook
 - code-feature, run ringer-triage-hook: PASS first try, 57k tokens, 6 min. Built the `[triage]` config, the fail-open hook with a real overall deadline (thread + join, because urllib's timeout is per socket op), tolerant answer parsing that can never hold a retry on a malformed answer, 10 tests. Its fix-summary honestly reported that 7 loopback-server tests could not bind a socket inside the Codex sandbox and that the full suite was red there for the same reason — it did not claim a green run it did not have. The check (outside the sandbox) passed all of it. Lesson for specs: a Codex worker cannot bind 127.0.0.1; tell it so and ask for a mocked-transport variant alongside the loopback tests.
+
+## Claude Fable 5.2 via Claude Code CLI (engine `claude`, Anthropic subscription) — 2026-11-15
+
+- Added at Kiran's request: `[engines.claude.models."claude-fable-5-2"]` in
+  registry/model-identity.toml. Route it with `"engine": "claude", "model":
+  "claude-fable-5-2"`; the engine default stays Opus 5.5.
+- Probe (run fable-5-2-probe): PASS first try, 16.6s, output 1,287 tokens,
+  cache read 74,857, notional total_cost_usd 0.40. modelUsage self-reported
+  `claude-fable-5-2`, so the slug is accepted on this account.
+- Evidence so far is the one probe: untested on every working task type. Give
+  it an audition lane (code-review or code-fix with an executed check) before
+  a batch. The 3-parallel Claude worker cap applies.
+
+## Claude Sonnet 5.5 via Claude Code CLI (engine `claude`, Anthropic subscription) — 2026-12-12
+
+- Registered as `claude-sonnet-5-5` at Kiran's request. Probe (run `sonnet-5-5-probe`) passed first try in 8.3s; the CLI's `modelUsage` self-reported `claude-sonnet-5-5`, so the slug is accepted on the subscription.
+- Untested on working task types. Same 3-parallel Claude cap applies. The older `claude-sonnet-5` row is kept as a separate model.

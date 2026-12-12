@@ -158,12 +158,28 @@ confidence = "provisional"
 source = "https://www.anthropic.com/claude/fable"
 last_verified = 2026-09-26
 
+[engines.claude.models."claude-fable-5-2"]
+# Added 2026-11-15 at Kiran's request; probed the same day (run fable-5-2-probe).
+display = "Claude Fable 5.2"
+lab = "Anthropic"
+confidence = "provisional"
+source = "https://www.anthropic.com/claude/fable"
+last_verified = 2026-11-15
+
 [engines.claude.models."claude-opus-5-5"]
 display = "Claude Opus 5.5"
 lab = "Anthropic"
 confidence = "provisional"
 source = "https://docs.claude.com/en/docs/about-claude/models"
 last_verified = 2026-09-26
+
+[engines.claude.models."claude-sonnet-5-5"]
+# Added 2026-12-12 at Kiran's request; probed the same day (run sonnet-5-5-probe).
+display = "Claude Sonnet 5.5"
+lab = "Anthropic"
+confidence = "provisional"
+source = "https://docs.claude.com/en/docs/about-claude/models"
+last_verified = 2026-12-12
 
 [engines.claude.models."claude-sonnet-5"]
 display = "Claude Sonnet 5"
