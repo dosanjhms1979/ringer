@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -28,6 +29,10 @@ def word_count(text: str) -> int:
     return len(re.findall(r"\S+", text))
 
 
+def strip_ansi(text: str) -> str:
+    return re.sub(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*\x07", "", text)
+
+
 def output_tail(text: str, limit: int = 4000) -> str:
     text = text.strip()
     if len(text) <= limit:
@@ -35,8 +40,12 @@ def output_tail(text: str, limit: int = 4000) -> str:
     return text[-limit:]
 
 
+def heading_pattern(level: int, text: str) -> str:
+    return rf"^{'#' * level}\s+(?:\d+[.):]\s+)?{re.escape(text)}:?\s*$"
+
+
 def has_heading(text: str, heading: str) -> bool:
-    return bool(re.search(rf"^##\s+{re.escape(heading)}\s*$", text, re.IGNORECASE | re.MULTILINE))
+    return bool(re.search(heading_pattern(2, heading), text, re.IGNORECASE | re.MULTILINE))
 
 
 def validate_research(args: argparse.Namespace) -> list[str]:
@@ -49,7 +58,7 @@ def validate_research(args: argparse.Namespace) -> list[str]:
     text = report.read_text(encoding="utf-8", errors="replace")
     if word_count(text) > MAX_RESEARCH_WORDS:
         failures.append(fail("too_long", f"report exceeds {MAX_RESEARCH_WORDS} words"))
-    if not re.search(r"^#\s+Research Report\s*$", text, re.IGNORECASE | re.MULTILINE):
+    if not re.search(heading_pattern(1, "Research Report"), text, re.IGNORECASE | re.MULTILINE):
         failures.append(fail("missing_title", "report.md must start with '# Research Report'"))
     for heading in RESEARCH_HEADINGS:
         if not has_heading(text, heading):
@@ -89,7 +98,7 @@ def validate_proof(args: argparse.Namespace) -> list[str]:
     text = proof_doc.read_text(encoding="utf-8", errors="replace")
     if word_count(text) > MAX_PROOF_WORDS:
         failures.append(fail("proof_doc_too_long", f"proof.md exceeds {MAX_PROOF_WORDS} words"))
-    if not re.search(r"^#\s+Executable Proof\s*$", text, re.IGNORECASE | re.MULTILINE):
+    if not re.search(heading_pattern(1, "Executable Proof"), text, re.IGNORECASE | re.MULTILINE):
         failures.append(fail("missing_title", "proof.md must start with '# Executable Proof'"))
     for heading in PROOF_HEADINGS:
         if not has_heading(text, heading):
@@ -102,7 +111,9 @@ def validate_proof(args: argparse.Namespace) -> list[str]:
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
+            env={**os.environ, "NO_COLOR": "1", "FORCE_COLOR": "0", "TERM": "dumb"},
         )
+        output = strip_ansi(result.stdout)
         if result.returncode != 0:
             failures.append(
                 fail(
@@ -110,8 +121,14 @@ def validate_proof(args: argparse.Namespace) -> list[str]:
                     f"command exited {result.returncode}: {args.proof_command}\n{output_tail(result.stdout)}",
                 )
             )
-        elif args.success_marker not in result.stdout:
-            failures.append(fail("missing_success_marker", f"proof output did not contain {args.success_marker!r}"))
+        elif args.success_marker.lower() not in output.lower():
+            tail = "\n".join(output.splitlines()[-40:])
+            failures.append(
+                fail(
+                    "missing_success_marker",
+                    f"proof output did not contain {args.success_marker!r}\n{tail}",
+                )
+            )
     return failures
 
 

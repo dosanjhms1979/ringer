@@ -35,6 +35,28 @@ def section_after_marker(text: str, marker: str) -> str:
     return value.strip()
 
 
+def has_section(transcript: str, name: str) -> str:
+    """Return a named section body from a Markdown heading or colon label."""
+    escaped_name = re.escape(name)
+    start = re.compile(
+        rf"(?:^\s*#+\s+(?:\d+[.):]\s*)?{escaped_name}\s*:?\s*$"
+        rf"|^\s*{escaped_name}\s*:\s*)",
+        re.IGNORECASE | re.MULTILINE,
+    )
+    match = start.search(transcript)
+    if not match:
+        return ""
+    value = transcript[match.end():]
+    next_section = re.search(
+        r"^\s*(?:#+\s+|[A-Z][A-Z _-]{2,}:\s*)",
+        value,
+        re.IGNORECASE | re.MULTILINE,
+    )
+    if next_section:
+        value = value[:next_section.start()]
+    return value.strip()
+
+
 def contains_marker(haystack: str, marker: str) -> bool:
     marker = marker.strip()
     if not marker or marker.upper() == "NONE":
@@ -43,13 +65,25 @@ def contains_marker(haystack: str, marker: str) -> bool:
 
 
 def validate_model(transcript: str, combined: str, min_response_chars: int, failures: list[str]) -> None:
+    # Accept either the colon markers from prompts/model-calling-probe.txt or
+    # the "## Model Response Or API Result" heading that manifest.json's spec
+    # asks for. Strict on substance (a non-empty response), tolerant on format.
+    heading = re.search(
+        r"^##\s+Model Response[^\n]*\n(.*?)(?=^##\s|\Z)",
+        transcript,
+        re.IGNORECASE | re.MULTILINE | re.DOTALL,
+    )
     response = (
         section_after_marker(transcript, "MODEL RESPONSE:")
         or section_after_marker(transcript, "ASSISTANT:")
         or section_after_marker(transcript, "RESPONSE:")
+        or (heading.group(1).strip() if heading else "")
     )
     if not response:
-        failures.append("model mode requires a MODEL RESPONSE, ASSISTANT, or RESPONSE section")
+        failures.append(
+            "model mode requires a MODEL RESPONSE:, ASSISTANT:, or RESPONSE: marker, "
+            "or a '## Model Response Or API Result' heading with content under it"
+        )
         return
     visible_chars = len(re.sub(r"\s+", "", response))
     if visible_chars < min_response_chars:
@@ -66,17 +100,19 @@ def validate_api(transcript: str, combined: str, failures: list[str]) -> None:
     lowered = combined.lower()
     if "http_status:" not in lowered and not re.search(r"\bstatus(?: code)?:\s*\d{3}", lowered):
         failures.append("api mode requires HTTP_STATUS or a status code")
-    if "observed behavior:" not in transcript.lower():
-        failures.append("api transcript missing OBSERVED BEHAVIOR")
-    if "verdict:" not in transcript.lower():
-        failures.append("api transcript missing VERDICT")
+    for name in ("Observed Behavior", "Verdict"):
+        if not has_section(transcript, name):
+            failures.append(
+                f'missing {name} — write a "## {name}" heading or a "{name.upper()}:" label'
+            )
 
 
 def validate_postmortem(transcript: str, failures: list[str]) -> None:
-    lowered = transcript.lower()
-    for marker in ("failure observed:", "evidence:", "likely cause:", "next check:", "verdict:"):
-        if marker not in lowered:
-            failures.append(f"postmortem transcript missing {marker}")
+    for name in ("Failure Observed", "Evidence", "Likely Cause", "Next Check", "Verdict"):
+        if not has_section(transcript, name):
+            failures.append(
+                f'missing {name} — write a "## {name}" heading or a "{name.upper()}:" label'
+            )
 
 
 def validate_generic(transcript: str, failures: list[str]) -> None:

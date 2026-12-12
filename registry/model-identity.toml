@@ -10,7 +10,9 @@
 [engines.codex]
 harness = "Codex CLI"
 access = "OAuth plan"
-default_model_key = "gpt-5.5"
+# Matches config.toml's model_default, pinned 2026-09-12. Only reached when an
+# attempt carries neither a manifest model nor a harness self-report.
+default_model_key = "gpt-6-astra"
 
 [engines.codex.models."gpt-5.5"]
 display = "GPT-5.5"
@@ -71,7 +73,7 @@ last_verified = 2026-10-08
 [engines.grok]
 harness = "Grok Build CLI"
 access = "OAuth plan"
-default_model_key = "grok-build"
+default_model_key = "grok-4.7"
 
 [engines.grok.models."grok-build"]
 # "Grok Build" is the HARNESS (the CLI product), never a model name. The CLI
@@ -92,44 +94,75 @@ confidence = "verified"     # Cursor (Anysphere) model, served through xAI's Gro
 source = "https://cursor.com/blog/composer-2-5"
 last_verified = 2026-07-10
 
-[engines.opencode]
-harness = "OpenCode"
-access = "OpenRouter API"
-# model key = the manifest "model" slug; entries below map slugs to display
-# names. Unlisted slugs are marked unregistered and derive a display name;
-# their complete raw value appears only in scoreboard diagnostics until verified.
-
-[engines.opencode.models."openrouter/z-ai/glm-5.2"]
-display = "GLM 5.2"
-lab = "Z.ai (Zhipu AI)"
+[engines.grok.models."grok-4.6"]
+# Grok Build CLI v1.0.13 `grok models` lists grok-4.6 as the sole available
+# model and the default; config.toml pins model_default = "grok-4.6".
+# Release notes wording (Aug 2026): "Grok 4.6, SpaceXAI's frontier model for
+# coding, agentic tasks, and knowledge work, is now available on the xAI API."
+# SpaceXAI is the lab; xAI is the API surface. The grok-4.5 entry above was
+# verified 2026-07-10 under the older "xAI" wording and is left as recorded.
+display = "Grok 4.6"
+lab = "SpaceXAI"
 confidence = "verified"
-source = "manifest model field; OpenRouter slug z-ai/glm-5.2"
-last_verified = 2026-07-10
+source = "https://docs.x.ai/developers/release-notes"
+last_verified = 2026-09-12
 
-[engines.opencode.models."openrouter/moonshotai/kimi-k2.7-code"]
-display = "Kimi K2.7 Code"
-lab = "Moonshot AI"
-confidence = "verified"
-source = "manifest model field; OpenRouter slug moonshotai/kimi-k2.7-code"
-last_verified = 2026-07-10
+[engines.grok.models."grok-4.7"]
+# 2026-09-26: after `grok login --device-auth`, Grok Build CLI v1.0.13
+# `grok models` lists grok-4.7 as the SOLE available model and the default;
+# grok-4.6 is gone from the signed-in listing. config.toml pins
+# model_default = "grok-4.7". Worker JSON self-reports "grok-4.7" in
+# modelUsage (run grok-4.7-engine-probe). Lab follows the grok-4.6 entry's
+# release-notes wording; confidence stays "provisional" until the release
+# note for 4.7 is read.
+display = "Grok 4.7"
+lab = "SpaceXAI"
+confidence = "provisional"
+source = "https://docs.x.ai/developers/release-notes"
+last_verified = 2026-09-26
 
-[engines.opencode.models."openrouter/nvidia/nemotron-3-super-120b-a12b:free"]
-display = "Nemotron 3 Super 120B (free)"
-lab = "NVIDIA"
-confidence = "verified"
-source = "manifest model field; OpenRouter slug nvidia/nemotron-3-super-120b-a12b:free"
-last_verified = 2026-07-10
+[engines.cursor]
+harness = "Cursor CLI"
+access = "Cursor plan"
+# Added 2026-09-26. Cursor's `agent` CLI serves many labs' models; the model
+# key is the manifest "model" slug from `agent --list-models`. This is a
+# SEPARATE harness row from Grok Build on purpose: same trained artifact, but
+# different sandbox, billing, and effort routing, so the evidence stays apart.
+default_model_key = "grok-4.7-high"
 
-[engines.opencode.models."openrouter/meta-llama/llama-3.3-70b-instruct:free"]
-display = "Llama 3.3 70B Instruct (free)"
-lab = "Meta"
-confidence = "verified"
-source = "manifest model field; OpenRouter slug meta-llama/llama-3.3-70b-instruct:free"
-last_verified = 2026-07-10
+[engines.cursor.models."grok-4.7-high"]
+# `agent --list-models` (2026-09-26): "grok-4.7-high - Grok 4.7 High". The
+# -low/-medium/-xhigh and -fast variants are effort/speed routes to the same
+# model; register them here if they earn rows.
+display = "Grok 4.7"
+lab = "SpaceXAI"
+confidence = "provisional"
+source = "https://cursor.com/docs/models"
+last_verified = 2026-09-26
+
+[engines.cursor.models."claude-fable-5-1-high"]
+# `agent --list-models` (2026-09-26): "claude-fable-5-1-high - Claude Fable 5.1 1M (NO ZDR)".
+# NO ZDR = Cursor's zero-data-retention guarantee does not cover this model.
+display = "Claude Fable 5.1"
+lab = "Anthropic"
+confidence = "provisional"
+source = "https://www.anthropic.com/claude/fable"
+last_verified = 2026-09-26
+
+[engines.cursor.models."claude-opus-5-5-high"]
+# `agent --list-models` (2026-09-26): "claude-opus-5-5-high - Claude Opus 5.5 1M High".
+display = "Claude Opus 5.5"
+lab = "Anthropic"
+confidence = "provisional"
+source = "https://docs.claude.com/en/docs/about-claude/models"
+last_verified = 2026-09-26
 
 [engines.claude]
 harness = "Claude Code CLI"
-access = "OAuth plan"
+access = "Anthropic subscription"
+# Added 2026-09-26: Kiran's claude.ai account through the `claude` CLI. The
+# canonical route for Anthropic models; Cursor's claude-* slugs reach the same
+# artifacts through a different harness and billing and stay separate rows.
 default_model_key = "claude-opus-5-5"
 
 [engines.claude.models."claude-fable-5-1"]
@@ -160,12 +193,12 @@ confidence = "verified"     # Claude Code self-reported via modelUsage, probe ru
 source = "https://platform.claude.com/docs/en/about-claude/models/overview"
 last_verified = 2026-10-03
 
-[engines.claude.models."claude-haiku-4-5-20251001"]
-display = "Claude Haiku 4.5"
+[engines.claude.models."claude-sonnet-5"]
+display = "Claude Sonnet 5"
 lab = "Anthropic"
-confidence = "verified"     # Claude Code self-reported via modelUsage, probe run identity-probe-20261003T005309Z
-source = "https://platform.claude.com/docs/en/about-claude/models/overview"
-last_verified = 2026-10-03
+confidence = "provisional"
+source = "https://docs.claude.com/en/docs/about-claude/models"
+last_verified = 2026-09-26
 
 [engines.claude.models."claude-haiku-5-5"]
 display = "Claude Haiku 5.5"
@@ -173,3 +206,63 @@ lab = "Anthropic"
 confidence = "verified"     # Claude Code self-reported via modelUsage (canonicalModel claude-haiku-5-5, provider firstParty), probe run identity-probe-haiku-5-5
 source = "https://platform.claude.com/docs/en/about-claude/models/overview"
 last_verified = 2026-10-08
+
+[engines.claude.models."claude-haiku-4-5-20251001"]
+display = "Claude Haiku 4.5"
+lab = "Anthropic"
+confidence = "verified"     # Claude Code self-reported via modelUsage, probe run identity-probe-20261003T005309Z
+source = "https://platform.claude.com/docs/en/about-claude/models/overview"
+last_verified = 2026-10-03
+
+[engines.opencode]
+harness = "OpenCode"
+access = "OpenRouter API"
+# model key = the manifest "model" slug; entries below map slugs to display
+# names. Unlisted slugs are marked unregistered and derive a display name;
+# their complete raw value appears only in scoreboard diagnostics until verified.
+
+[engines.opencode.models."openrouter/z-ai/glm-5.2"]
+display = "GLM 5.2"
+lab = "Z.ai (Zhipu AI)"
+confidence = "verified"
+source = "manifest model field; OpenRouter slug z-ai/glm-5.2"
+last_verified = 2026-07-10
+
+[engines.opencode.models."openrouter/z-ai/glm-5.3"]
+# Probed 2026-09-26 (run new-model-probes-2026-09-26) after `brew upgrade opencode`
+# to 1.18.32 — the bundled model list of 1.18.15 stopped at 5.2. Self-reports the slug.
+display = "GLM 5.3"
+lab = "Z.ai (Zhipu AI)"
+confidence = "verified"
+source = "manifest model field; OpenRouter slug z-ai/glm-5.3"
+last_verified = 2026-09-26
+
+[engines.opencode.models."openrouter/z-ai/glm-5.3-flash"]
+# Probed 2026-09-26 (run glm-5.3-flash-engine-probe): PASS first try, 53s, 13.9k tokens,
+# self-reports z-ai/glm-5.3-flash. $0.04/$0.14 per M, 1.3M context — the cheap exploration lane.
+display = "GLM 5.3 Flash"
+lab = "Z.ai (Zhipu AI)"
+confidence = "verified"
+source = "manifest model field; OpenRouter slug z-ai/glm-5.3-flash"
+last_verified = 2026-09-26
+
+[engines.opencode.models."openrouter/moonshotai/kimi-k2.7-code"]
+display = "Kimi K2.7 Code"
+lab = "Moonshot AI"
+confidence = "verified"
+source = "manifest model field; OpenRouter slug moonshotai/kimi-k2.7-code"
+last_verified = 2026-07-10
+
+[engines.opencode.models."openrouter/nvidia/nemotron-3-super-120b-a12b:free"]
+display = "Nemotron 3 Super 120B (free)"
+lab = "NVIDIA"
+confidence = "verified"
+source = "manifest model field; OpenRouter slug nvidia/nemotron-3-super-120b-a12b:free"
+last_verified = 2026-07-10
+
+[engines.opencode.models."openrouter/meta-llama/llama-3.3-70b-instruct:free"]
+display = "Llama 3.3 70B Instruct (free)"
+lab = "Meta"
+confidence = "verified"
+source = "manifest model field; OpenRouter slug meta-llama/llama-3.3-70b-instruct:free"
+last_verified = 2026-07-10
